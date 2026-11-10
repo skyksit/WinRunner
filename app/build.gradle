@@ -120,7 +120,12 @@ android {
         //     Its primary-surface blit attached a GL drawable to the game's window and destroyed
         //     it when the movie ended, so a game drawing with GDI stayed black after its opening
         //     (Parfait ~Chocolat second brew~).
-        versionCode 80
+        // 81: game files screen (GameFilesActivity, com.retrople.action.MANAGE_GAME_FILES).
+        //     rootfs 33 - ddraw.dll copies windowed primary updates with GDI when the game sets
+        //     WINE_DDRAW_WINDOWED_GDI=1 (DGwine patches-winlator/0003). A clipper on the primary otherwise moved the
+        //     swapchain onto the game window and its GL drawable covered GDI child windows
+        //     (환상수호전: message window hidden behind the field).
+        versionCode 81
         // Version name = the release tag "wrNN": the NN-th WinRunner release, +1 per GitHub release.
         // The same text is the tag, the release title, the APK file name (WinRunner-wr40.apk), the
         // About screen and update.json, so users compare one number. Until wr39 the tags were

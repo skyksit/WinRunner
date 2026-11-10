@@ -42,7 +42,10 @@ public abstract class RootFSInstaller {
     //     converts YUV frames itself (DGwine patch 0009). The primary-surface blit made ddraw attach
     //     a GL drawable to the game's window and destroy it when the movie ended, leaving a GDI game
     //     black after its opening movie.
-    public static final byte LATEST_VERSION = 32; // TODO increment it on rootfs update
+    // 33: ddraw.dll (i386/x86_64) copies windowed primary-surface updates to the clipper window with
+    //     GDI when WINE_DDRAW_WINDOWED_GDI=1 (DGwine patches-winlator/0003), leaving the swapchain on
+    //     a hidden window so GDI child windows next to a DirectDraw area stay visible.
+    public static final byte LATEST_VERSION = 33; // TODO increment it on rootfs update
     public static final byte UPDATE_WINEPREFIX_VERSION = 16; // set it if main wine version change
     public static final String FILENAME = "rootfs.tzst";
 
