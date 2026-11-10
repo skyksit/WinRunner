@@ -70,6 +70,8 @@ public class StorageCleanupActivity extends AppCompatActivity {
 
     private enum Status { OK, RUNNING, UNSYNCED }
 
+    private static final int REQUEST_GAME_FILES = 1;
+
     private static class Entry {
         final String gameId;
         final String title;
@@ -144,6 +146,12 @@ public class StorageCleanupActivity extends AppCompatActivity {
     @Override
     public void onBackPressed() {
         finishWithResult();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_GAME_FILES) scan();
     }
 
     private void scan() {
@@ -303,6 +311,7 @@ public class StorageCleanupActivity extends AppCompatActivity {
             final TextView tvTitle;
             final TextView tvDetail;
             final TextView tvSize;
+            final View btFiles;
 
             ViewHolder(View view) {
                 super(view);
@@ -310,6 +319,7 @@ public class StorageCleanupActivity extends AppCompatActivity {
                 tvTitle = view.findViewById(R.id.TVTitle);
                 tvDetail = view.findViewById(R.id.TVDetail);
                 tvSize = view.findViewById(R.id.TVSize);
+                btFiles = view.findViewById(R.id.BTFiles);
             }
         }
 
@@ -340,6 +350,14 @@ public class StorageCleanupActivity extends AppCompatActivity {
 
             holder.itemView.setEnabled(selectable);
             holder.itemView.setAlpha(selectable ? 1f : 0.5f);
+            // Opens this game's folder. Sizes are measured again when it returns.
+            holder.btFiles.setOnClickListener(v -> {
+                Intent intent = new Intent(StorageCleanupActivity.this, GameFilesActivity.class);
+                intent.putExtra(GameFilesActivity.EXTRA_GAME_ID, entry.gameId);
+                intent.putExtra(GameFilesActivity.EXTRA_TITLE, entry.title);
+                startActivityForResult(intent, REQUEST_GAME_FILES);
+            });
+
             holder.itemView.setOnClickListener(v -> {
                 if (!selectable) return;
                 entry.selected = !entry.selected;

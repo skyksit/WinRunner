@@ -60,6 +60,13 @@ public abstract class SaveSync {
     /** Stat value meaning "known to this game, currently absent" (a save the game deleted). */
     static final long[] MISSING = new long[0];
 
+    /**
+     * Serializes every load-modify-save of a game's {@link SaveState}. The game files screen
+     * ({@link GameFilesActivity}) can be opened from the in-game drawer and edit the baseline while
+     * the session's exit export runs on its own thread; without this one write would drop the other.
+     */
+    static final Object STATE_LOCK = new Object();
+
     /** A single save file this large is a disc image or a crash dump, not a save. */
     static final long MAX_FILE_BYTES = 64L << 20;
     /** DGPlayer drops anything over 80 MB from cloud backup; stay clear of that ceiling. */
@@ -241,6 +248,13 @@ public abstract class SaveSync {
      */
     static boolean restoreIfNeeded(Context context, Container container, String gameId, Uri saveUri,
                                    boolean payloadReinstalled) {
+        synchronized (STATE_LOCK) {
+            return restoreIfNeededLocked(context, container, gameId, saveUri, payloadReinstalled);
+        }
+    }
+
+    private static boolean restoreIfNeededLocked(Context context, Container container, String gameId, Uri saveUri,
+                                                 boolean payloadReinstalled) {
         if (context == null || container == null || gameId == null || saveUri == null) return false;
 
         try {
@@ -309,6 +323,12 @@ public abstract class SaveSync {
      * session that crashed are still caught at the next exit.
      */
     static void beginSession(Context context, Container container, String gameId, Uri saveUri, String title) {
+        synchronized (STATE_LOCK) {
+            beginSessionLocked(context, container, gameId, saveUri, title);
+        }
+    }
+
+    private static void beginSessionLocked(Context context, Container container, String gameId, Uri saveUri, String title) {
         try {
             SaveState state = SaveState.load(context, gameId);
             SaveSnapshot.Roots roots = SaveSnapshot.roots(container, gameId);
@@ -352,6 +372,12 @@ public abstract class SaveSync {
     }
 
     private static void export(Context context, Container container, String gameId, Uri saveUri) {
+        synchronized (STATE_LOCK) {
+            exportLocked(context, container, gameId, saveUri);
+        }
+    }
+
+    private static void exportLocked(Context context, Container container, String gameId, Uri saveUri) {
         long started = SystemClock.elapsedRealtime();
         SaveState state = SaveState.load(context, gameId);
         SaveSnapshot.Roots roots = SaveSnapshot.roots(container, gameId);
@@ -467,6 +493,58 @@ public abstract class SaveSync {
                         + "dropped=%d ms=%d",
                 gameId, stamp, existing, bytes[0], added, changed.size(), missing, untracked,
                 SystemClock.elapsedRealtime() - started));
+    }
+
+    /**
+     * Records files the player put into the game folder through {@link GameFilesActivity} as part of
+     * the game, not as saves: their current stat goes into the game folder baseline, so the next
+     * export does not see them as changed. Without this a mod or patch dropped into the folder would
+     * be uploaded with the saves, and anything big would break the 64 MB archive limit.
+     *
+     * <ul>
+     *   <li>Paths already tracked as saves are left alone — replacing a save is a save change and
+     *       must reach the archive at the next exit.</li>
+     *   <li>No baseline yet (a folder installed before saves existed): nothing to extend. The next
+     *       export rebuilds the baseline from the folder as it is and skips the folder once, so these
+     *       files end up in the baseline anyway.</li>
+     *   <li>Directories are walked; symlinks and paths outside the game folder are ignored.</li>
+     * </ul>
+     *
+     * @return how many files were recorded
+     */
+    static int markAsGameFiles(Context context, Container container, String gameId, List<File> files) {
+        if (context == null || container == null || gameId == null || files == null) return 0;
+        synchronized (STATE_LOCK) {
+            try {
+                SaveState state = SaveState.load(context, gameId);
+                if (state.gameDirBaseline == null) return 0;
+                SaveSnapshot.Roots roots = SaveSnapshot.roots(container, gameId);
+                int[] count = new int[1];
+                for (File file : files) recordGameFile(roots, state, file, count);
+                if (count[0] > 0) state.save(context);
+                Log.i(TAG, "game files gameId=" + gameId + " -> " + count[0] + " file(s) added to the baseline");
+                return count[0];
+            }
+            catch (Throwable t) {
+                Log.e(TAG, "could not record game files", t);
+                return 0;
+            }
+        }
+    }
+
+    private static void recordGameFile(SaveSnapshot.Roots roots, SaveState state, File file, int[] count) {
+        if (file == null || FileUtils.isSymlink(file)) return;
+        if (file.isDirectory()) {
+            File[] children = file.listFiles();
+            if (children != null) for (File child : children) recordGameFile(roots, state, child, count);
+            return;
+        }
+        if (!file.isFile()) return;
+        String rel = SaveSnapshot.rel(roots.driveC, file);
+        if (rel == null || !rel.startsWith(roots.gameDirPrefix)) return;
+        if (state.tracked.containsKey(rel)) return;
+        state.gameDirBaseline.put(rel, new long[]{file.length(), file.lastModified()});
+        count[0]++;
     }
 
     private static void rebuildBaselines(SaveState state, SaveSnapshot.Roots roots,

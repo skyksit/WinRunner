@@ -244,6 +244,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         toolNames = getIntent().getStringArrayExtra(GameTools.EXTRA_TOOL_NAMES);
         menu.findItem(R.id.menu_item_game_tools).setVisible(toolPaths != null && toolNames != null
                 && toolPaths.length > 0 && toolPaths.length == toolNames.length);
+        // Game files (its D: drive): only for bridge launches, which are the ones with a game folder.
+        menu.findItem(R.id.menu_item_game_files).setVisible(getIntent().getBooleanExtra("from_bridge", false)
+                && getIntent().getStringExtra(SaveSync.EXTRA_GAME_ID) != null);
         // The caller decides (DGPlayer: premium). Launches from our own UI never show it.
         menu.findItem(R.id.menu_item_cheat_search).setVisible(getIntent().getBooleanExtra(CheatSession.EXTRA_CHEAT_SEARCH, false));
         // Saved cheats apply from the start of the game, without the dialog ever being opened.
@@ -556,6 +559,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 showGameToolsDialog();
                 drawerLayout.closeDrawers();
                 break;
+            case R.id.menu_item_game_files: {
+                // ForResult: GameFilesActivity checks its caller (our own package passes).
+                Intent filesIntent = new Intent(this, com.winlator.bridge.GameFilesActivity.class);
+                filesIntent.putExtra(com.winlator.bridge.GameFilesActivity.EXTRA_GAME_ID,
+                        getIntent().getStringExtra(SaveSync.EXTRA_GAME_ID));
+                startActivityForResult(filesIntent, 0);
+                drawerLayout.closeDrawers();
+                break;
+            }
             case R.id.menu_item_magnifier:
                 if (magnifierView == null) {
                     final FrameLayout container = findViewById(R.id.FLXServerDisplay);

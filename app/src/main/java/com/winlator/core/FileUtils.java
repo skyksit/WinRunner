@@ -409,14 +409,23 @@ public abstract class FileUtils {
     }
 
     public static void openIntent(Activity activity, String path) {
-        Intent intent;
-        if (path.startsWith("file://")) {
-            File file = new File(Uri.decode(path.replace("file://", "")));
-            intent = new Intent(Intent.ACTION_VIEW, FileProvider.getUriForFile(activity, BuildConfig.APPLICATION_ID+".FileProvider", file));
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        // Requested by the game (WinHandler OPEN_URL); a path we cannot share or no app to view it
+        // must not take the whole session down.
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            if (path.startsWith("file://")) {
+                File file = new File(Uri.decode(path.replace("file://", "")));
+                Uri uri = FileProvider.getUriForFile(activity, BuildConfig.APPLICATION_ID+".FileProvider", file);
+                String mimeType = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(getExtension(file.getName()).toLowerCase(java.util.Locale.ROOT));
+                intent.setDataAndType(uri, mimeType != null ? mimeType : "*/*");
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            }
+            else intent.setData(Uri.parse(path));
+            intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT | Intent.FLAG_ACTIVITY_NEW_TASK);
+            activity.startActivity(intent);
         }
-        else intent = new Intent(Intent.ACTION_VIEW, Uri.parse(path));
-        intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT | Intent.FLAG_ACTIVITY_NEW_TASK);
-        activity.startActivity(intent);
+        catch (IllegalArgumentException | android.content.ActivityNotFoundException e) {
+            android.util.Log.w("FileUtils", "openIntent failed for " + path, e);
+        }
     }
 }

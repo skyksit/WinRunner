@@ -93,8 +93,7 @@
         </activity>
 
         <!--
-            Two-way sync of the controls-profile list with DGPlayer. Invisible: it finishes inside
-            onCreate under a translucent theme. Caller is checked by BridgeSecurity.
+            Game storage: lists and deletes the DGPlayer game folders. Caller is checked by BridgeSecurity.
         -->
         <activity android:name="com.winlator.bridge.StorageCleanupActivity"
             android:exported="true"
@@ -104,6 +103,22 @@
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|navigation">
             <intent-filter>
                 <action android:name="com.retrople.action.MANAGE_STORAGE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+
+        <!--
+            Game files: browse one game's folder (its D: drive), add files from the device, download,
+            rename, delete. Caller is checked by BridgeSecurity.
+        -->
+        <activity android:name="com.winlator.bridge.GameFilesActivity"
+            android:exported="true"
+            android:theme="@style/AppThemeDark"
+            android:excludeFromRecents="true"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|navigation">
+            <intent-filter>
+                <action android:name="com.retrople.action.MANAGE_GAME_FILES"/>
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
         </activity>

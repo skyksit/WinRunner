@@ -48,4 +48,16 @@
         android:layout_marginLeft="8dp"
         android:textColor="?attr/colorAccent"
         android:textStyle="bold" />
+
+    <ImageView
+        android:id="@+id/BTFiles"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginLeft="8dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/dgp_files_menu"
+        android:focusable="true"
+        android:padding="8dp"
+        android:src="@drawable/icon_popup_menu_folder_open"
+        android:tint="?attr/colorAccent" />
 </LinearLayout>

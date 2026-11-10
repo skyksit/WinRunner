@@ -17,3 +17,8 @@
 #}
 
 -dontobfuscate
+
+# commons-compress instantiates ZIP extra fields reflectively (ExtraFieldUtils.register -> newInstance).
+# Without this R8 drops their no-arg constructors / makes them abstract, and opening any ZIP whose
+# central directory carries an extra field dies with "AsiExtraField is not a concrete class".
+-keep class * implements org.apache.commons.compress.archivers.zip.ZipExtraField { <init>(); }

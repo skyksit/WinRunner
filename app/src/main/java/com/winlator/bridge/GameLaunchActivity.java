@@ -191,7 +191,7 @@ public class GameLaunchActivity extends AppCompatActivity {
      *
      * @return the sanitized id, or null if the input was missing or had nothing usable in it
      */
-    private static String sanitizeGameId(String gameId) {
+    static String sanitizeGameId(String gameId) {
         if (gameId == null) return null;
 
         StringBuilder sanitized = new StringBuilder(gameId.length());
